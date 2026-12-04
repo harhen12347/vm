@@ -121,19 +121,14 @@ The SLDPRT-to-STL converter runs entirely in your browser. Select or drop up to 
 serve the static browser tools, but it is public and cannot enforce server-side login or provide the VM APIs.
 Use the authenticated Node server for those protected features.
 
+The KCL option uses the Zoo / KittyCAD modeling engine and requires a Zoo API key and an internet
+connection. KCL source is sent directly to that service for execution and export; the key is held only
+in the current page and is not saved. The converter asks for explicit confirmation before sending KCL
+source and currently supports self-contained `.kcl` files up to 2 MB. Generated web builds include the
+Three.js, MessagePack, and KittyCAD KCL engine license notices under `vendor/`.
+
 The fourth launcher option, **Printer Profile Studio**, is at `/printer-config.html`. It edits and stores
-profiles in browser local storage, imports and exports generic JSON, CSV, TXT, INI, and CFG, and offers
-editable presets and filament starting ranges. Acceleration fields are validated as finite values from
-10 to 100000 in increments of 10; invalid values block exports and can be explicitly rounded. GX settings
-can be sent locally to the Studio for review without uploading the file. The Studio imports .fcfg bytes
-through its native document parser, keeps the parsed document with the profile, and exports through that
-document so unknown keys, original lines, and untouched metadata are retained. The supplied corpus contains
-33 genuine files with 207 keys each and was used for byte-exact parse/export regression tests. Round-trips
-byte-exact with 33 genuine files; not yet tested in FlashPrint itself. No machine ID to printer model mapping
-is assumed; unknown Qt type IDs remain opaque. FlashPrint application open/save/re-export testing has not
-been performed. Adventurer 5M build volume and nozzle choices are sourced from bundled FlashForge Orca
-profiles; other unverified printer facts are labeled as such. Filament ranges are generic starting
-references, not guaranteed manufacturer settings.
+The homepage includes an optional Christmas mode for the tool cards.
 
 ## Deploy to Render
 

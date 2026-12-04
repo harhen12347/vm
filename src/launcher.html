@@ -11,7 +11,12 @@
   <main class="launcher">
     <header class="site-header">
       <a class="wordmark" href="./" aria-label="Aether Tools home"><span>A</span>AETHER</a>
-      <span class="status">5 tools available</span>
+      <div class="header-actions">
+        <span class="status">5 tools available</span>
+        <button class="season-toggle" id="season-toggle" type="button" aria-pressed="false">
+          <span aria-hidden="true">❄</span><span id="season-label">Christmas mode</span>
+        </button>
+      </div>
     </header>
 
     <section class="intro" aria-labelledby="launcher-title">
@@ -34,7 +39,7 @@
         <span class="tool-mark" aria-hidden="true">C</span>
         <span class="tool-copy">
           <b>CAD Converter</b>
-          <small>Convert SLDPRT parts to STL meshes</small>
+          <small>Convert SLDPRT parts or KCL models, then preview your STL</small>
         </span>
         <span class="arrow" aria-hidden="true">→</span>
       </a>
@@ -67,5 +72,6 @@
       </a>
     </section>
   </main>
+  <script src="./launcher.js" defer></script>
 </body>
 </html>

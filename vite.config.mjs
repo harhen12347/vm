@@ -60,13 +60,16 @@ export default defineConfig({
       '/desktop': { target: backend, changeOrigin: true },
       '/vendor': { target: backend, changeOrigin: true },
       '/launcher.css': { target: backend, changeOrigin: true },
+      '/launcher.js': { target: backend, changeOrigin: true },
+      '/assets': { target: backend, changeOrigin: true },
       '/styles.css': { target: backend, changeOrigin: true },
       '/renderer.js': { target: backend, changeOrigin: true },
       '/printer-database.json': { target: backend, changeOrigin: true },
       '/printer-database.mjs': { target: backend, changeOrigin: true },
       '/cura-engine-adapter.mjs': { target: backend, changeOrigin: true },
       '/slicer-worker.js': { target: backend, changeOrigin: true },
-      '/cad-page.js': { target: backend, changeOrigin: true }
+      '/cad-page.js': { target: backend, changeOrigin: true },
+      '/cad-worker.js': { target: backend, changeOrigin: true }
     }
   },
   build: {

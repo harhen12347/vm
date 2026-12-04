@@ -9,11 +9,14 @@ fs.rmSync(output, { recursive: true, force: true });
 fs.mkdirSync(path.join(output, 'vendor', 'container'), { recursive: true });
 fs.mkdirSync(path.join(output, 'vendor', 'three'), { recursive: true });
 fs.mkdirSync(path.join(output, 'vendor', 'cura-wasm'), { recursive: true });
+fs.mkdirSync(path.join(output, 'vendor', 'kcl-wasm'), { recursive: true });
+fs.mkdirSync(path.join(output, 'vendor', 'msgpack'), { recursive: true });
 fs.mkdirSync(path.join(output, 'desktop'), { recursive: true });
 
 for (const [source, destination] of [
   ['src/launcher.html', 'index.html'],
   ['src/launcher.css', 'launcher.css'],
+  ['src/launcher.js', 'launcher.js'],
   ['src/slicer.html', 'slicer.html'],
   ['src/slicer.css', 'slicer.css'],
   ['src/slicer.js', 'slicer.js'],
@@ -22,9 +25,6 @@ for (const [source, destination] of [
   ['src/cura-engine-adapter.mjs', 'cura-engine-adapter.mjs'],
   ['src/printer-database.json', 'printer-database.json'],
   ['src/slicer-worker.js', 'slicer-worker.js'],
-  ['src/cad.html', 'cad.html'],
-  ['src/cad.css', 'cad.css'],
-  ['src/cad-page.js', 'cad-page.js'],
   ['src/cad-worker.js', 'cad-worker.js'],
   ['src/printer-config.html', 'printer-config.html'],
   ['src/printer-config.css', 'printer-config.css'],
@@ -76,6 +76,18 @@ fs.copyFileSync(
   path.join(output, 'vendor', 'three', 'three.core.js')
 );
 fs.copyFileSync(
+  path.join(root, 'node_modules', 'three', 'LICENSE'),
+  path.join(output, 'vendor', 'three', 'LICENSE')
+);
+fs.copyFileSync(
+  path.join(root, 'node_modules', '@msgpack', 'msgpack', 'LICENSE'),
+  path.join(output, 'vendor', 'msgpack', 'LICENSE')
+);
+fs.copyFileSync(
+  path.join(root, 'licenses', 'kcl-wasm-MIT.txt'),
+  path.join(output, 'vendor', 'kcl-wasm', 'LICENSE')
+);
+fs.copyFileSync(
   path.join(root, 'node_modules', '@toybox-labs', 'cura-wasm', 'dist', 'es.js'),
   path.join(output, 'vendor', 'cura-wasm', 'es.js')
 );
@@ -89,4 +101,23 @@ fs.cpSync(
   { recursive: true }
 );
 
-console.log(`Built the Aether browser tools in ${path.relative(root, output)}/`);
+(async () => {
+  const { build } = await import('vite');
+  await build({
+    configFile: false,
+    root: path.join(root, 'src'),
+    base: './',
+    build: {
+      outDir: output,
+      emptyOutDir: false,
+      assetsInlineLimit: 0,
+      rollupOptions: {
+        input: path.join(root, 'src', 'cad.html')
+      }
+    }
+  });
+  console.log(`Built the Aether browser tools in ${path.relative(root, output)}/`);
+})().catch((error) => {
+  console.error(`Browser tools build failed: ${error.message}`);
+  process.exitCode = 1;
+});

@@ -4,9 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101522">
-  <meta name="description" content="Convert SolidWorks SLDPRT files to STL in your browser.">
-  <title>SLDPRT to STL Converter</title>
-  <link rel="stylesheet" href="./cad.css">
+  <meta name="description" content="Preview and convert SolidWorks parts and KCL models to STL.">
+  <title>CAD to STL Studio</title>
+  <script type="module" crossorigin src="./assets/cad-I9cD3ZqR.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/cad-DB5NmB3s.css">
 </head>
 <body>
   <main class="page">
@@ -20,32 +21,56 @@
 
     <section class="converter" aria-labelledby="page-title">
       <div class="eyebrow"><span aria-hidden="true">✦</span> CAD FILE CONVERTER</div>
-      <h1 id="page-title">SLDPRT to STL</h1>
-      <p class="intro">Convert SolidWorks part files into downloadable STL meshes.</p>
+      <h1 id="page-title">Your model, <span>print-ready.</span></h1>
+      <p class="intro">Convert a part, inspect the mesh, and take your STL to the next step.</p>
+
+      <div class="format-switch" role="group" aria-label="Choose source format">
+        <button type="button" class="format-option active" data-format="sldprt" aria-pressed="true">SolidWorks part</button>
+        <button type="button" class="format-option" data-format="kcl" aria-pressed="false">KCL model</button>
+      </div>
 
       <label class="dropzone" id="dropzone">
         <input id="file-input" type="file" accept=".sldprt" multiple>
         <span class="upload-icon" aria-hidden="true">↑</span>
-        <span class="drop-title">Drop your part files here</span>
+        <span class="drop-title" id="drop-title">Drop your SLDPRT files here</span>
         <span class="drop-caption">or <span class="browse">browse files</span></span>
-        <span class="limits">Up to 50 files · 128 MB per file</span>
+        <span class="limits" id="file-limits">Up to 50 files · 128 MB per file</span>
       </label>
+
+      <div class="api-key-panel" id="api-key-panel" hidden>
+        <label for="api-key">Zoo / KittyCAD API key</label>
+        <input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your API key for this session">
+        <label class="remote-consent">
+          <input id="remote-consent" type="checkbox">
+          <span>I understand KCL source is sent to Zoo / KittyCAD for conversion.</span>
+        </label>
+        <p>Required for KCL. Your key is used only in this tab, never saved, and sent directly to the modeling service.</p>
+      </div>
 
       <div class="actions">
         <button id="convert-button" type="button" disabled>Convert to STL</button>
         <span id="progress" role="status" aria-live="polite">Choose one or more .SLDPRT files.</span>
       </div>
+      <progress id="conversion-progress" max="100" value="0" hidden></progress>
 
       <section id="results" class="results" aria-label="Conversion results">
         <p class="empty">Your selected files and downloads will appear here.</p>
       </section>
 
-      <p class="privacy">
-        Your files are converted locally in your browser and never uploaded. Some unsupported or damaged
-        parts may not convert.
-      </p>
+      <section class="preview-card" aria-label="STL mesh preview">
+        <div class="preview-heading">
+          <div><span class="preview-kicker">LIVE PREVIEW</span><h2 id="preview-title">Your mesh will appear here</h2></div>
+          <span class="preview-stats" id="preview-stats"></span>
+        </div>
+        <div class="preview-viewport" id="preview-viewport">
+          <canvas id="preview-canvas" aria-label="Interactive 3D STL preview"></canvas>
+          <p id="preview-empty">Convert a file, then choose Preview to inspect the model.</p>
+        </div>
+        <p class="preview-hint">Drag to orbit · scroll to zoom</p>
+      </section>
+
+      <p class="privacy" id="privacy-copy">SLDPRT files are converted locally in your browser and never uploaded. Some unsupported or damaged parts may not convert.</p>
     </section>
   </main>
-  <script src="./cad-page.js" defer></script>
 </body>
 </html>

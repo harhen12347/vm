@@ -32,6 +32,7 @@ const staticFiles = new Map([
   ['/site-shell.css', path.join(__dirname, 'src', 'site-shell.css')],
   ['/site-shell.js', path.join(__dirname, 'src', 'site-shell.js')],
   ['/launcher.css', path.join(__dirname, 'src', 'launcher.css')],
+  ['/launcher.js', path.join(__dirname, 'src', 'launcher.js')],
   ['/slicer', path.join(__dirname, 'src', 'slicer.html')],
   ['/slicer.html', path.join(__dirname, 'src', 'slicer.html')],
   ['/slicer.css', path.join(__dirname, 'src', 'slicer.css')],
@@ -40,8 +41,8 @@ const staticFiles = new Map([
   ['/cura-engine-adapter.mjs', path.join(__dirname, 'src', 'cura-engine-adapter.mjs')],
   ['/printer-database.json', path.join(__dirname, 'src', 'printer-database.json')],
   ['/slicer-worker.js', path.join(__dirname, 'src', 'slicer-worker.js')],
-  ['/cad', path.join(__dirname, 'src', 'cad.html')],
-  ['/cad.html', path.join(__dirname, 'src', 'cad.html')],
+  ['/cad', path.join(__dirname, 'dist', 'cad.html')],
+  ['/cad.html', path.join(__dirname, 'dist', 'cad.html')],
   ['/printer-config', path.join(__dirname, 'src', 'printer-config.html')],
   ['/printer-config.html', path.join(__dirname, 'src', 'printer-config.html')],
   ['/printer-config.css', path.join(__dirname, 'src', 'printer-config.css')],
@@ -76,6 +77,7 @@ const mimeTypes = {
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',
+  '.wasm': 'application/wasm',
   '.json': 'application/json; charset=utf-8'
 };
 
@@ -334,6 +336,12 @@ const server = http.createServer(async (request, response) => {
       const requestedPath=path.resolve(addonRoot,requestUrl.pathname.slice(addonPrefix.length));
       if(requestedPath.startsWith(`${addonRoot}${path.sep}`))filePath=requestedPath;
     }
+    const assetPrefix = '/assets/';
+    if (!filePath && requestUrl.pathname.startsWith(assetPrefix)) {
+      const assetRoot = path.resolve(__dirname, 'dist', 'assets');
+      const requestedPath = path.resolve(assetRoot, requestUrl.pathname.slice(assetPrefix.length));
+      if (requestedPath.startsWith(`${assetRoot}${path.sep}`)) filePath = requestedPath;
+    }
     if (request.method !== 'GET' || !filePath) {
       response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       response.end('Not found');
@@ -345,12 +353,17 @@ const server = http.createServer(async (request, response) => {
       ? Buffer.from(content.toString('utf8').replace('</body>', '<script src="/site-shell.js" defer></script></body>'))
       : content;
     const isSlicerRoute = requestUrl.pathname.startsWith('/slicer');
-    const scriptPolicy = isSlicerRoute ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'" : "script-src 'self' 'unsafe-inline'";
+    const isCadRoute = requestUrl.pathname.startsWith('/cad') || requestUrl.pathname.startsWith('/assets/');
+    const scriptPolicy = isSlicerRoute
+      ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
+      : isCadRoute
+        ? "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'"
+        : "script-src 'self' 'unsafe-inline'";
     response.writeHead(200, {
       'Content-Type': mimeTypes[path.extname(filePath)] || 'application/octet-stream',
       'Cache-Control': isLoginPage ? 'no-store' : 'private, no-store',
       'X-Content-Type-Options': 'nosniff',
-      'Content-Security-Policy': `default-src 'self' https:; ${scriptPolicy}; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self'; frame-src https: http:; object-src 'none'; base-uri 'self';`
+      'Content-Security-Policy': `default-src 'self' https:; ${scriptPolicy}; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src 'self' https: wss:; frame-src https: http:; object-src 'none'; base-uri 'self';`
     });
     response.end(pageContent);
   } catch (error) {
