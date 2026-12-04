@@ -35,6 +35,8 @@
     "@kittycad/kcl-wasm-lib": "0.1.199",
     "@novnc/novnc": "^1.7.0",
     "@toybox-labs/cura-wasm": "^1.5.4",
+    "fflate": "^0.8.2",
+    "manifold-3d": "^3.5.5",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sldprt": "https://codeload.github.com/blussyya/solidworks-converters/tar.gz/b0568c01ae28ccfe9ac90f5bdf4a580a36b2a51d",

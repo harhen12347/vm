@@ -87,11 +87,16 @@ function getKclWorker() {
 
 async function convertKclLocally(file) {
   const id = ++nextKclRequestId;
-  const code = await file.text();
+  const isZip = /\.zip$/i.test(file.name);
+  const code = isZip ? null : await file.text();
+  const zip = isZip ? await file.arrayBuffer() : null;
   return new Promise((resolve, reject) => {
     pendingKclConversions.set(id, { resolve, reject });
     try {
-      getKclWorker().postMessage({ id, code });
+      getKclWorker().postMessage(
+        isZip ? { id, zip, entryName: null } : { id, code },
+        isZip ? [zip] : undefined,
+      );
     } catch (error) {
       pendingKclConversions.delete(id);
       reject(error);
@@ -296,11 +301,11 @@ function setFormat(nextFormat) {
     option.classList.toggle('active', active);
     option.setAttribute('aria-pressed', String(active));
   }
-  fileInput.accept = isKcl ? '.kcl' : '.sldprt';
+  fileInput.accept = isKcl ? '.kcl,.zip' : '.sldprt';
   fileInput.multiple = !isKcl;
-  document.querySelector('#drop-title').textContent = isKcl ? 'Drop your KCL model files here' : 'Drop your SLDPRT files here';
+  document.querySelector('#drop-title').textContent = isKcl ? 'Drop a KCL file or project ZIP here' : 'Drop your SLDPRT files here';
   document.querySelector('#file-limits').textContent = isKcl
-    ? `One file · ${MAX_KCL_FILE_BYTES / 1024 / 1024} MB maximum · simple profiles only`
+    ? `One file · ${MAX_KCL_FILE_BYTES / 1024 / 1024} MB maximum · ZIP projects supported`
     : `Up to ${MAX_FILES} files · ${MAX_FILE_BYTES / 1024 / 1024} MB per file`;
   kclInfo.hidden = !isKcl;
   privacyCopy.textContent = isKcl

@@ -158,6 +158,9 @@ export function convertKclLocally(program) {
   const geometries = [];
   try {
     for (const statement of program.body) {
+      if (statement.type === 'ImportStatement' || statement.type === 'ImportDeclaration') {
+        throw new Error('Local KCL conversion cannot resolve imported files. Use a self-contained KCL file with a named XY profile and extrusion.');
+      }
       if (statement.type !== 'VariableDeclaration') {
         throw new Error('Local KCL conversion supports only profile and extrusion declarations.');
       }

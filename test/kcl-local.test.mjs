@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import initKclWasm, { parse_wasm } from '@kittycad/kcl-wasm-lib';
 import { convertKclLocally } from '../src/kcl-local.mjs';
+import { convertKclProject } from '../src/kcl-project.mjs';
 
 await initKclWasm({
   module_or_path: await readFile(new URL('../node_modules/@kittycad/kcl-wasm-lib/kcl_wasm_lib_bg.wasm', import.meta.url))
@@ -40,4 +41,27 @@ test('rejects unsupported KCL operations instead of contacting a cloud engine', 
 test('rejects profiles with unsupported sketch planes', () => {
   const source = squareExtrusion.replace('startSketchOn(XY)', 'startSketchOn(XZ)');
   assert.throws(() => convertKclLocally(parse(source)), /XY sketch plane only/);
+});
+
+test('rejects KCL files that import separate project files', () => {
+  const source = `import rightCupCore from "rightCupCore.kcl"\nrightHousing = appearance(rightCupCore, color = "#344051")`;
+  assert.throws(
+    () => convertKclLocally(parse(source)),
+    /cannot resolve imported files.*self-contained KCL/s,
+  );
+});
+
+test('converts a KCL project with imports to binary STL', async () => {
+  const files = {
+    'housing.kcl': `import cupCore from "cupCore.kcl"\nhousing = appearance(cupCore, color = "#344051")`,
+    'cupCore.kcl': `import roundExtrusion from "profiles.kcl"\ncup = roundExtrusion(r = 10mm, depth = 5mm)\nexport cupCore = cup`,
+    'profiles.kcl': `export fn roundExtrusion(r: number(Length), depth: number(Length)) { return extrude(1, profile) }`,
+  };
+
+  const stl = await convertKclProject(files, 'housing.kcl');
+  const view = new DataView(stl.buffer, stl.byteOffset, stl.byteLength);
+  const triangleCount = view.getUint32(80, true);
+
+  assert.equal(stl.length, 84 + triangleCount * 50);
+  assert.ok(triangleCount > 100);
 });
