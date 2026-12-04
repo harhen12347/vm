@@ -390,7 +390,7 @@ export async function convertKclProject(files, entryName) {
     'leftCoverPlacement', 'rightCoverPlacement', 'leftBandConnector', 'rightBandConnector',
   ];
   const solid = candidateNames.map((name) => env[name]).find((value) => value && typeof value.getMesh === 'function');
-  if (!solid) throw new Error(`No convertible solid was found in ${entry}.`);
+  if (!solid) throw new Error(`No convertible solid was found in ${entry}. This file may be a helper/library file; upload the project ZIP or a housing, cover, core, headband, or main KCL file.`);
   const result = createBinaryStl(solid);
   manifoldModule?.Manifold?.delete?.();
   return result;

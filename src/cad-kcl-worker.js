@@ -32,19 +32,17 @@ self.addEventListener('message', async (event) => {
     if (typeof code !== 'string' || !code.trim()) {
       throw new Error('The selected KCL file is empty.');
     }
-    const entryName = event.data.entryName || null;
-    if (!entryName) {
-      const [program] = parse_wasm(code);
-      const hasImportSyntax = /^\s*import\b/m.test(code);
-      const hasImports = hasImportSyntax || program?.body?.some((statement) =>
-        statement.type === 'ImportStatement' || statement.type === 'ImportDeclaration'
-      );
-      if (hasImports) {
-        const filename = event.data.filename || 'model.kcl';
-        const stl = await convertKclProject({ [filename]: code }, filename);
-        self.postMessage({ id, stl }, [stl.buffer]);
-        return;
-      }
+    const filename = event.data.filename || 'model.kcl';
+    const [projectAst] = parse_wasm(code);
+    const requiresProjectMode = projectAst?.body?.some((statement) =>
+      statement.type === 'ImportStatement'
+      || statement.type === 'ImportDeclaration'
+      || (statement.type === 'VariableDeclaration' && statement.kind === 'fn')
+    );
+    if (requiresProjectMode) {
+      const stl = await convertKclProject({ [filename]: code }, filename);
+      self.postMessage({ id, stl }, [stl.buffer]);
+      return;
     }
     if (new TextEncoder().encode(code).byteLength > MAX_KCL_SOURCE_BYTES) {
       throw new Error('KCL files must be 2 MB or smaller.');
