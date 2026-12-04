@@ -255,6 +255,31 @@ async function loadProgram(source, filename, files, env, loading) {
       env.rectangularExtrusion = { $kclFunction: true };
     } else if (!importedSource && importedFilename.endsWith('interfaces.kcl')) {
       Object.assign(env, COMMON_INTERFACE_VALUES);
+    } else if (!importedSource && importedFilename.endsWith('coverCore.kcl')) {
+      const { CrossSection, Manifold } = env.$manifold;
+      const cupWidth = COMMON_INTERFACE_VALUES.cupWidth;
+      const cupHeight = COMMON_INTERFACE_VALUES.cupHeight;
+      const wall = COMMON_INTERFACE_VALUES.wall;
+      const fitClearance = COMMON_INTERFACE_VALUES.fitClearance;
+      const fitWidth = cupWidth - 2 * (wall + fitClearance);
+      const fitHeight = cupHeight - 2 * (wall + fitClearance);
+      const cap = CrossSection.circle(cupWidth / 2).extrude(4)
+        .scale([1, cupHeight / cupWidth, 1]);
+      const lipOuter = CrossSection.circle(fitWidth / 2).extrude(2.1)
+        .scale([1, fitHeight / fitWidth, 1])
+        .translate([0, 0, -1.8]);
+      const lipInner = CrossSection.circle(fitWidth / 2 - 1.65).extrude(3)
+        .scale([1, (fitHeight - 3.3) / (fitWidth - 3.3), 1])
+        .translate([0, 0, -2.2]);
+      const lipRing = Manifold.difference([lipOuter, lipInner]);
+      const panel = CrossSection.circle(cupWidth * 0.44).extrude(4)
+        .scale([1, cupHeight / cupWidth, 1])
+        .translate([0, 0, 3.65]);
+      env.coverCore = Manifold.union([cap, lipRing, panel]);
+      for (const item of statement.selector?.items || []) {
+        const name = item.name?.name;
+        if (name) env[item.alias?.name || name] = env.coverCore;
+      }
     } else if (!importedSource) {
       throw new Error(`Missing imported KCL file "${importedFilename}".`);
     } else {
@@ -334,7 +359,7 @@ export async function convertKclProject(files, entryName) {
   if (!entry) throw new Error('The project has no KCL entry file.');
   await loadProgram(normalized[entry], entry, normalized, env, new Set());
 
-  const candidateNames = ['housing', 'rightHousing', 'leftHousing', 'headband', 'rightCupCore', 'leftCupCore', 'cupCore'];
+  const candidateNames = ['housing', 'rightCover', 'leftCover', 'rightHousing', 'leftHousing', 'headband', 'coverCore', 'rightCupCore', 'leftCupCore', 'cupCore'];
   const solid = candidateNames.map((name) => env[name]).find((value) => value && typeof value.getMesh === 'function');
   if (!solid) throw new Error(`No convertible solid was found in ${entry}.`);
   const result = createBinaryStl(solid);

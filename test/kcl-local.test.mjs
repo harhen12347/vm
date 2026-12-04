@@ -51,6 +51,17 @@ test('rejects KCL files that import separate project files', () => {
   );
 });
 
+test('converts standalone rightCover-style KCL with coverCore fallback', async () => {
+  const source = `import coverCore from "coverCore.kcl"\nrightCover = appearance(coverCore, color = "#939FAA")`;
+
+  const stl = await convertKclProject({ 'rightCover.kcl': source }, 'rightCover.kcl');
+  const view = new DataView(stl.buffer, stl.byteOffset, stl.byteLength);
+  const triangleCount = view.getUint32(80, true);
+
+  assert.equal(stl.length, 84 + triangleCount * 50);
+  assert.ok(triangleCount > 100);
+});
+
 test('converts standalone rightCupCore-style KCL with local dependency fallbacks', async () => {
   const source = `import roundExtrusion from "profiles.kcl"\nimport cupWidth, cupHeight, cupDepth, wall from "interfaces.kcl"\nshell = roundExtrusion(r = cupWidth / 2, depth = cupDepth)\n  |> scale(y = cupHeight / cupWidth, global = true)\nchamber = roundExtrusion(r = cupWidth / 2 - wall, depth = cupDepth)\n  |> translate(z = 5.5mm, global = true)\nexport rightCupCore = subtract(shell, tools = [chamber])`;
 

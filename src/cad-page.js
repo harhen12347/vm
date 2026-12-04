@@ -307,11 +307,11 @@ function setFormat(nextFormat) {
   fileInput.multiple = !isKcl;
   document.querySelector('#drop-title').textContent = isKcl ? 'Drop a KCL file or project ZIP here' : 'Drop your SLDPRT files here';
   document.querySelector('#file-limits').textContent = isKcl
-    ? `One file · ${MAX_KCL_FILE_BYTES / 1024 / 1024} MB maximum · ZIP projects supported`
+    ? `One file or ZIP · ${MAX_KCL_FILE_BYTES / 1024 / 1024} MB maximum · Free offline conversion`
     : `Up to ${MAX_FILES} files · ${MAX_FILE_BYTES / 1024 / 1024} MB per file`;
   kclInfo.hidden = !isKcl;
   privacyCopy.textContent = isKcl
-    ? 'KCL conversion runs locally in your browser. Your source is not uploaded and no API key is used.'
+    ? 'KCL conversion runs locally in your browser. Project ZIPs and attached KCL dependencies are supported offline, with no API key.'
     : 'SLDPRT files are converted locally in your browser and never uploaded. Some unsupported or damaged parts may not convert.';
   setFiles([]);
 }
