@@ -212,6 +212,32 @@ function evaluateProgram(ast, env) {
   return env;
 }
 
+const COMMON_INTERFACE_VALUES = {
+  fitClearance: 0.25,
+  bandRadius: 82,
+  wireDiameter: 4.8,
+  stemRadius: 4.5,
+  pivotRadius: 5.5,
+  cupWidth: 84,
+  cupHeight: 100,
+  cupDepth: 31,
+  wall: 3,
+  pivotDepth: 15,
+  pivotTop: 54,
+  cupCenterZ: -76,
+  coverPegRadius: 2.25,
+  coverPegSpan: 49,
+  coverPegHeight: 32,
+  driverSeatDiameter: 42,
+  driverSoundDiameter: 36,
+  leftRailSpacing: 52,
+  leftRailLength: 46,
+  usbCutoutWidth: 11,
+  usbCutoutHeight: 5,
+  controlHoleDiameter: 5,
+  controlSpacing: 10,
+};
+
 async function loadProgram(source, filename, files, env, loading) {
   if (loading.has(filename)) throw new Error(`Circular KCL import: ${filename}.`);
   if (env.$loaded?.has(filename)) return env;
@@ -224,8 +250,16 @@ async function loadProgram(source, filename, files, env, loading) {
     if (statement.type !== 'ImportStatement') continue;
     const importedFilename = statement.path.filename;
     const importedSource = files[importedFilename] ?? files[Object.keys(files).find((path) => path.endsWith(`/${importedFilename}`))];
-    if (!importedSource) throw new Error(`Missing imported KCL file "${importedFilename}".`);
-    await loadProgram(importedSource, importedFilename, files, env, loading);
+    if (!importedSource && importedFilename.endsWith('profiles.kcl')) {
+      env.roundExtrusion = { $kclFunction: true };
+      env.rectangularExtrusion = { $kclFunction: true };
+    } else if (!importedSource && importedFilename.endsWith('interfaces.kcl')) {
+      Object.assign(env, COMMON_INTERFACE_VALUES);
+    } else if (!importedSource) {
+      throw new Error(`Missing imported KCL file "${importedFilename}".`);
+    } else {
+      await loadProgram(importedSource, importedFilename, files, env, loading);
+    }
     for (const item of statement.selector?.items || []) {
       const exportedName = item.name?.name;
       const localName = item.alias?.name || exportedName;

@@ -94,7 +94,9 @@ async function convertKclLocally(file) {
     pendingKclConversions.set(id, { resolve, reject });
     try {
       getKclWorker().postMessage(
-        isZip ? { id, zip, entryName: null } : { id, code },
+        isZip
+          ? { id, zip, entryName: null }
+          : { id, code, filename: file.name },
         isZip ? [zip] : undefined,
       );
     } catch (error) {
