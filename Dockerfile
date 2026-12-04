@@ -6,8 +6,9 @@ RUN apt-get update \
 
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev
+RUN npm ci
 COPY . .
+RUN npm run build:web
 
 ENV NODE_ENV=production
 ENV HOST=0.0.0.0
