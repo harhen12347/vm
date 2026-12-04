@@ -51,6 +51,17 @@ test('rejects KCL files that import separate project files', () => {
   );
 });
 
+test('converts standalone main assembly KCL with local dependency fallbacks', async () => {
+  const source = `import headband from "headband.kcl"\nimport "leftHousing.kcl" as leftCup\nimport "rightHousing.kcl" as rightCup\nimport coverCore from "coverCore.kcl"\nleftCupPlacement = rotate(leftCup, axis = Y, angle = -90deg, global = true)\nrightCupPlacement = rotate(rightCup, axis = Y, angle = 90deg, global = true)`;
+
+  const stl = await convertKclProject({ 'main.kcl': source }, 'main.kcl');
+  const view = new DataView(stl.buffer, stl.byteOffset, stl.byteLength);
+  const triangleCount = view.getUint32(80, true);
+
+  assert.equal(stl.length, 84 + triangleCount * 50);
+  assert.ok(triangleCount > 100);
+});
+
 test('converts standalone rightCover-style KCL with coverCore fallback', async () => {
   const source = `import coverCore from "coverCore.kcl"\nrightCover = appearance(coverCore, color = "#939FAA")`;
 

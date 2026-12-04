@@ -250,11 +250,36 @@ async function loadProgram(source, filename, files, env, loading) {
     if (statement.type !== 'ImportStatement') continue;
     const importedFilename = statement.path.filename;
     const importedSource = files[importedFilename] ?? files[Object.keys(files).find((path) => path.endsWith(`/${importedFilename}`))];
-    if (!importedSource && importedFilename.endsWith('profiles.kcl')) {
+    if (!importedSource && (importedFilename.endsWith('profiles.kcl'))) {
       env.roundExtrusion = { $kclFunction: true };
       env.rectangularExtrusion = { $kclFunction: true };
     } else if (!importedSource && importedFilename.endsWith('interfaces.kcl')) {
       Object.assign(env, COMMON_INTERFACE_VALUES);
+    } else if (!importedSource && importedFilename.endsWith('headband.kcl')) {
+      const headband = env.$manifold.Manifold.cube([13, 24, 160])
+        .translate([-82, 0, 0]);
+      env.headband = headband;
+      for (const item of statement.selector?.items || []) {
+        const name = item.name?.name;
+        if (name) env[item.alias?.name || name] = env.headband;
+      }
+    } else if (!importedSource && (importedFilename.endsWith('connectorCore.kcl'))) {
+      env.connectorCore = env.$manifold.CrossSection.circle(8).extrude(12);
+      for (const item of statement.selector?.items || []) {
+        const name = item.name?.name;
+        if (name) env[item.alias?.name || name] = env.connectorCore;
+      }
+    } else if (!importedSource && /(left|right|cup)Housing\.kcl$|CupCore\.kcl$/.test(importedFilename)) {
+      const cup = env.$manifold.CrossSection.circle(42).extrude(31)
+        .scale([1, 100 / 84, 1]);
+      const exportedName = importedFilename.replace(/\.kcl$/, '');
+      env[exportedName] = cup;
+      for (const item of statement.selector?.items || []) {
+        const name = item.name?.name;
+        if (name) env[item.alias?.name || name] = env[exportedName];
+      }
+      const alias = statement.selector?.alias?.name || statement.alias?.name;
+      if (alias) env[alias] = cup;
     } else if (!importedSource && importedFilename.endsWith('coverCore.kcl')) {
       const { CrossSection, Manifold } = env.$manifold;
       const cupWidth = COMMON_INTERFACE_VALUES.cupWidth;
@@ -359,7 +384,11 @@ export async function convertKclProject(files, entryName) {
   if (!entry) throw new Error('The project has no KCL entry file.');
   await loadProgram(normalized[entry], entry, normalized, env, new Set());
 
-  const candidateNames = ['housing', 'rightCover', 'leftCover', 'rightHousing', 'leftHousing', 'headband', 'coverCore', 'rightCupCore', 'leftCupCore', 'cupCore'];
+  const candidateNames = [
+    'housing', 'rightCover', 'leftCover', 'rightHousing', 'leftHousing', 'headband', 'coverCore',
+    'rightCupCore', 'leftCupCore', 'cupCore', 'leftCupPlacement', 'rightCupPlacement',
+    'leftCoverPlacement', 'rightCoverPlacement', 'leftBandConnector', 'rightBandConnector',
+  ];
   const solid = candidateNames.map((name) => env[name]).find((value) => value && typeof value.getMesh === 'function');
   if (!solid) throw new Error(`No convertible solid was found in ${entry}.`);
   const result = createBinaryStl(solid);
