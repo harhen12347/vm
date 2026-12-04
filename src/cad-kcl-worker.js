@@ -35,7 +35,8 @@ self.addEventListener('message', async (event) => {
     const entryName = event.data.entryName || null;
     if (!entryName) {
       const [program] = parse_wasm(code);
-      const hasImports = program?.body?.some((statement) =>
+      const hasImportSyntax = /^\s*import\b/m.test(code);
+      const hasImports = hasImportSyntax || program?.body?.some((statement) =>
         statement.type === 'ImportStatement' || statement.type === 'ImportDeclaration'
       );
       if (hasImports) {
