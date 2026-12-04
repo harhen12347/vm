@@ -5,6 +5,7 @@ import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 const MAX_FILE_BYTES = 128 * 1024 * 1024;
 const MAX_KCL_FILE_BYTES = 2 * 1024 * 1024;
 const MAX_FILES = 50;
+const MAX_KCL_FILES = 1;
 
 const fileInput = document.querySelector('#file-input');
 const dropzone = document.querySelector('#dropzone');
@@ -12,9 +13,7 @@ const convertButton = document.querySelector('#convert-button');
 const progress = document.querySelector('#progress');
 const progressBar = document.querySelector('#conversion-progress');
 const results = document.querySelector('#results');
-const apiKeyInput = document.querySelector('#api-key');
-const remoteConsent = document.querySelector('#remote-consent');
-const apiKeyPanel = document.querySelector('#api-key-panel');
+const kclInfo = document.querySelector('#kcl-info');
 const privacyCopy = document.querySelector('#privacy-copy');
 const previewTitle = document.querySelector('#preview-title');
 const previewStats = document.querySelector('#preview-stats');
@@ -86,13 +85,13 @@ function getKclWorker() {
   return kclWorker;
 }
 
-async function convertKclRemotely(file, apiKey) {
+async function convertKclLocally(file) {
   const id = ++nextKclRequestId;
   const code = await file.text();
   return new Promise((resolve, reject) => {
     pendingKclConversions.set(id, { resolve, reject });
     try {
-      getKclWorker().postMessage({ id, code, apiKey });
+      getKclWorker().postMessage({ id, code });
     } catch (error) {
       pendingKclConversions.delete(id);
       reject(error);
@@ -167,8 +166,7 @@ function getFileLimit() {
 
 function updateConvertButton() {
   const readyCount = files.filter((file) => file.size <= getFileLimit()).length;
-  const authorized = format === 'sldprt' || (apiKeyInput.value.trim() && remoteConsent.checked);
-  convertButton.disabled = busy || !readyCount || !authorized;
+  convertButton.disabled = busy || !readyCount;
 }
 
 function setFiles(selection) {
@@ -179,7 +177,8 @@ function setFiles(selection) {
   const selected = Array.from(selection);
   const valid = selected.filter(isValidFile);
   const invalidCount = selected.length - valid.length;
-  files = valid.slice(0, MAX_FILES);
+  const fileLimit = format === 'kcl' ? MAX_KCL_FILES : MAX_FILES;
+  files = valid.slice(0, fileLimit);
 
   results.replaceChildren();
   if (!files.length) showEmpty();
@@ -194,11 +193,11 @@ function setFiles(selection) {
   });
 
   const oversizedCount = files.filter((file) => file.size > getFileLimit()).length;
-  const tooManyCount = Math.max(0, valid.length - MAX_FILES);
+  const tooManyCount = Math.max(0, valid.length - fileLimit);
   const fileLabel = format === 'sldprt' ? 'SLDPRT' : 'KCL';
   const notices = [];
   if (invalidCount) notices.push(`${invalidCount} unsupported file${invalidCount === 1 ? '' : 's'} skipped`);
-  if (tooManyCount) notices.push(`only the first ${MAX_FILES} ${fileLabel} files selected`);
+  if (tooManyCount) notices.push(`only the first ${fileLimit} ${fileLabel} file${fileLimit === 1 ? '' : 's'} selected`);
   if (oversizedCount) notices.push(`${oversizedCount} file${oversizedCount === 1 ? '' : 's'} exceed the size limit`);
   const readyCount = files.length - oversizedCount;
   progressBar.hidden = true;
@@ -298,16 +297,15 @@ function setFormat(nextFormat) {
     option.setAttribute('aria-pressed', String(active));
   }
   fileInput.accept = isKcl ? '.kcl' : '.sldprt';
+  fileInput.multiple = !isKcl;
   document.querySelector('#drop-title').textContent = isKcl ? 'Drop your KCL model files here' : 'Drop your SLDPRT files here';
   document.querySelector('#file-limits').textContent = isKcl
-    ? `Up to ${MAX_FILES} files · ${MAX_KCL_FILE_BYTES / 1024 / 1024} MB per file · single-file models only`
+    ? `One file · ${MAX_KCL_FILE_BYTES / 1024 / 1024} MB maximum · simple profiles only`
     : `Up to ${MAX_FILES} files · ${MAX_FILE_BYTES / 1024 / 1024} MB per file`;
-  apiKeyPanel.hidden = !isKcl;
+  kclInfo.hidden = !isKcl;
   privacyCopy.textContent = isKcl
-    ? 'KCL conversion runs on Zoo / KittyCAD’s remote modeling engine. Your source and API key are sent directly to that service; neither is saved by this page.'
+    ? 'KCL conversion runs locally in your browser. Your source is not uploaded and no API key is used.'
     : 'SLDPRT files are converted locally in your browser and never uploaded. Some unsupported or damaged parts may not convert.';
-  apiKeyInput.value = '';
-  remoteConsent.checked = false;
   setFiles([]);
 }
 
@@ -340,19 +338,10 @@ results.addEventListener('click', (event) => {
   if (blob) renderPreview(blob, files[index].name.replace(/\.(sldprt|kcl)$/i, '') + '.stl');
 });
 
-apiKeyInput.addEventListener('input', updateConvertButton);
-remoteConsent.addEventListener('change', updateConvertButton);
-
 convertButton.addEventListener('click', async () => {
   if (busy) return;
   const convertible = files.filter((file) => file.size <= getFileLimit());
   if (!convertible.length) return;
-  const apiKey = format === 'kcl' ? apiKeyInput.value.trim() : '';
-  if (format === 'kcl' && (!apiKey || !remoteConsent.checked)) {
-    progress.textContent = 'Enter your Zoo / KittyCAD API key and confirm remote processing to convert KCL.';
-    return;
-  }
-
   busy = true;
   fileInput.disabled = true;
   convertButton.disabled = true;
@@ -371,12 +360,12 @@ convertButton.addEventListener('click', async () => {
     status.classList.remove('error');
     status.textContent = `Converting ${processedCount} of ${convertible.length}…`;
     progress.textContent = format === 'kcl'
-      ? `Connecting to Zoo / KittyCAD for ${file.name}…`
+      ? `Converting ${file.name} locally…`
       : `Converting ${file.name} locally…`;
 
     try {
       const blob = format === 'kcl'
-        ? await convertKclRemotely(file, apiKey)
+        ? await convertKclLocally(file)
         : await convertSldprtInBrowser(await file.arrayBuffer());
       const url = URL.createObjectURL(blob);
       downloadUrls.add(url);
@@ -400,11 +389,6 @@ convertButton.addEventListener('click', async () => {
   fileInput.disabled = false;
   updateConvertButton();
   progress.textContent = `Finished: ${convertedCount} of ${convertible.length} converted${failedCount ? ` · ${failedCount} failed` : ''}. Preview or download each STL below.`;
-  if (format === 'kcl') {
-    apiKeyInput.value = '';
-    remoteConsent.checked = false;
-    updateConvertButton();
-  }
 });
 
 window.addEventListener('beforeunload', () => {

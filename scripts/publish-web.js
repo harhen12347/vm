@@ -11,6 +11,25 @@ const build = spawnSync(process.execPath, [path.join(__dirname, 'build-web.js')]
 
 if (build.error) throw build.error;
 if (build.status !== 0) process.exit(build.status || 1);
+const cadPage = path.join(output, 'cad.html');
+if (!fs.existsSync(cadPage)) throw new Error('Browser build is missing the CAD converter page.');
+fs.copyFileSync(cadPage, path.join(root, 'cad.html'));
+
+const assetsOutput = path.join(output, 'assets');
+const assetsRoot = path.join(root, 'assets');
+if (!fs.existsSync(assetsOutput)) throw new Error('Browser build is missing CAD converter assets.');
+fs.mkdirSync(assetsRoot, { recursive: true });
+const cadAssetPattern = /^(?:cad-[\w-]+\.(?:js|css)|cad-kcl-worker-[\w-]+\.js|kcl_wasm_lib_bg-[\w-]+\.wasm)$/;
+const builtCadAssets = new Set(fs.readdirSync(assetsOutput).filter((file) => cadAssetPattern.test(file)));
+for (const file of fs.readdirSync(assetsRoot)) {
+  if (cadAssetPattern.test(file) && !builtCadAssets.has(file)) {
+    fs.unlinkSync(path.join(assetsRoot, file));
+  }
+}
+for (const file of builtCadAssets) {
+  fs.copyFileSync(path.join(assetsOutput, file), path.join(assetsRoot, file));
+}
+
 const files = [
   'gx-converter.html', 'gx-converter.css', 'gx-converter.js', 'gx-converter-core.mjs',
   'gx-converter-worker.js', 'printer-config.html', 'printer-config.css', 'printer-config.js',
@@ -27,4 +46,4 @@ for (const file of files) {
   fs.mkdirSync(path.dirname(destination), { recursive: true });
   fs.copyFileSync(source, destination);
 }
-console.log('Published Prism Slicer, Printer Profile Studio, and GX File Converter assets to the repository root for GitHub Pages.');
+console.log('Published CAD Converter, Prism Slicer, Printer Profile Studio, and GX File Converter assets to the repository root for GitHub Pages.');

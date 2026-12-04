@@ -121,11 +121,11 @@ The SLDPRT-to-STL converter runs entirely in your browser. Select or drop up to 
 serve the static browser tools, but it is public and cannot enforce server-side login or provide the VM APIs.
 Use the authenticated Node server for those protected features.
 
-The KCL option uses the Zoo / KittyCAD modeling engine and requires a Zoo API key and an internet
-connection. KCL source is sent directly to that service for execution and export; the key is held only
-in the current page and is not saved. The converter asks for explicit confirmation before sending KCL
-source and currently supports self-contained `.kcl` files up to 2 MB. Generated web builds include the
-Three.js, MessagePack, and KittyCAD KCL engine license notices under `vendor/`.
+The KCL option is local-only and never uses an API key or sends source to a cloud service. It supports
+only one `.kcl` file containing closed straight-line profiles on the XY plane and positive extrusions.
+Imports, assemblies, curves, booleans, and appearance settings are unsupported; unsupported syntax
+returns an explicit error. Generated web builds include the Three.js and KittyCAD KCL parser license
+notices under `vendor/`.
 
 The fourth launcher option, **Printer Profile Studio**, is at `/printer-config.html`. It edits and stores
 The homepage includes an optional Christmas mode for the tool cards.
@@ -151,7 +151,7 @@ On Linux, Electron may need the system libraries listed in [Electron's Linux pre
 
 `npm run check` checks JavaScript syntax and TypeScript; `npm test` runs application, VM, profile, and slicing tests.
 `npm run build:browser` builds the React VM client. `npm run build:web` creates static files in `dist/`;
-`npm run publish:web` publishes the GX converter and Printer Profile Studio assets to the repository root for GitHub Pages hosting.
+`npm run publish:web` publishes the CAD converter, slicer, printer tools, and GX converter assets to the repository root for GitHub Pages hosting.
 Do not use this static publishing command when server-side password protection is required.
 
 ## Optional Electron simulator

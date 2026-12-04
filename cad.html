@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#101522">
   <meta name="description" content="Preview and convert SolidWorks parts and KCL models to STL.">
   <title>CAD to STL Studio</title>
-  <script type="module" crossorigin src="./assets/cad-I9cD3ZqR.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/cad-DB5NmB3s.css">
+  <script type="module" crossorigin src="./assets/cad-KBV9t145.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/cad-YQzD5tnq.css">
 </head>
 <body>
   <main class="page">
@@ -37,14 +37,10 @@
         <span class="limits" id="file-limits">Up to 50 files · 128 MB per file</span>
       </label>
 
-      <div class="api-key-panel" id="api-key-panel" hidden>
-        <label for="api-key">Zoo / KittyCAD API key</label>
-        <input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your API key for this session">
-        <label class="remote-consent">
-          <input id="remote-consent" type="checkbox">
-          <span>I understand KCL source is sent to Zoo / KittyCAD for conversion.</span>
-        </label>
-        <p>Required for KCL. Your key is used only in this tab, never saved, and sent directly to the modeling service.</p>
+      <div class="kcl-info" id="kcl-info" hidden>
+        <strong>Free, local-only KCL conversion. No API key or cloud service.</strong>
+        <p>Supports one file with closed, straight-line profiles on the XY plane and positive extrusions.
+          Imports, assemblies, curves, booleans, and appearance settings are not supported.</p>
       </div>
 
       <div class="actions">

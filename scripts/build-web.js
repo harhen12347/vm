@@ -10,7 +10,6 @@ fs.mkdirSync(path.join(output, 'vendor', 'container'), { recursive: true });
 fs.mkdirSync(path.join(output, 'vendor', 'three'), { recursive: true });
 fs.mkdirSync(path.join(output, 'vendor', 'cura-wasm'), { recursive: true });
 fs.mkdirSync(path.join(output, 'vendor', 'kcl-wasm'), { recursive: true });
-fs.mkdirSync(path.join(output, 'vendor', 'msgpack'), { recursive: true });
 fs.mkdirSync(path.join(output, 'desktop'), { recursive: true });
 
 for (const [source, destination] of [
@@ -78,10 +77,6 @@ fs.copyFileSync(
 fs.copyFileSync(
   path.join(root, 'node_modules', 'three', 'LICENSE'),
   path.join(output, 'vendor', 'three', 'LICENSE')
-);
-fs.copyFileSync(
-  path.join(root, 'node_modules', '@msgpack', 'msgpack', 'LICENSE'),
-  path.join(output, 'vendor', 'msgpack', 'LICENSE')
 );
 fs.copyFileSync(
   path.join(root, 'licenses', 'kcl-wasm-MIT.txt'),
